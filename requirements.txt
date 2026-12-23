@@ -7,9 +7,6 @@ pyspellchecker==0.8.1
 Pillow==10.4.0
 numpy==1.26.4
 
-# Optional (only needed for real handwriting-letter OCR scoring).
-# If not installed, handwriting feedback automatically falls back to
-# shape/stroke heuristics instead of OCR-based letter recognition.
-# pytesseract==0.3.10
-# (pytesseract also requires the Tesseract-OCR engine to be installed
-#  on your system: https://tesseract-ocr.github.io/tessdoc/Installation.html)
+# OCR requires the Tesseract executable as well as this Python wrapper.
+pytesseract==0.3.13
+gunicorn==23.0.0

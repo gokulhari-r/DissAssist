@@ -1,44 +1,36 @@
-"""
-Handwriting analysis helper.
-
-The student writes a target letter/word on an HTML5 <canvas>. The canvas
-is exported as a base64 PNG and posted to /handwriting/check, which
-calls `analyse_handwriting()` below.
-
-Two levels of feedback:
-
-1. Heuristic shape analysis (always available, no extra setup) - looks
-   at how much of the canvas has ink, how the strokes are distributed
-   across the writing area, and how the drawing's proportions compare
-   to a normal line of handwriting. This gives encouraging, useful
-   feedback (e.g. "letters look too small", "try to stay on the line")
-   without needing any OCR engine installed.
-
-2. Optional OCR recognition (best effort) - if `pytesseract` AND the
-   Tesseract-OCR engine are installed on the machine running this app,
-   we also try to actually read back what was written and compare it
-   to the target word. This is skipped automatically if either is
-   missing, so the feature degrades gracefully.
-"""
+"""Handwriting practice feedback: stroke guidance and best-effort OCR text matching."""
 
 import base64
 import io
+import logging
+import os
+import re
+from difflib import SequenceMatcher
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps
 
 try:
     import pytesseract
-    _OCR_AVAILABLE = True
+    if os.environ.get("TESSERACT_CMD"):
+        pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
+    elif os.name == "nt" and Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe").is_file():
+        pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 except ImportError:
-    _OCR_AVAILABLE = False
+    pytesseract = None
+
+logger = logging.getLogger(__name__)
 
 
 def _decode_canvas_image(data_url):
     """Turn a 'data:image/png;base64,....' string into a grayscale PIL image."""
     header, encoded = data_url.split(",", 1)
     raw = base64.b64decode(encoded)
-    image = Image.open(io.BytesIO(raw)).convert("RGBA")
+    image = Image.open(io.BytesIO(raw))
+    if image.width * image.height > 4_000_000:
+        raise ValueError("Drawing is too large")
+    image = image.convert("RGBA")
 
     # Canvas exports a transparent background; flatten onto white first so
     # ink (drawn in a dark colour) reads correctly after grayscale conversion.
@@ -99,60 +91,64 @@ def _shape_feedback(gray_image, target_text):
     return {"score": score, "feedback": " ".join(notes)}
 
 
+def _normalise(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
 def _ocr_feedback(gray_image, target_text):
-    """Best-effort OCR comparison. Returns None if OCR isn't usable."""
-    if not _OCR_AVAILABLE:
-        return None
+    """Return (recognition result, engine available). No guessed text score."""
+    if pytesseract is None:
+        return None, False
+    # Crop away unused canvas space, upscale, and add a white border.
+    ink = gray_image.point(lambda p: 255 if p < 200 else 0)
+    bbox = ink.getbbox()
+    if not bbox:
+        return None, True
+    cropped = gray_image.crop(bbox)
+    scale = min(4, max(1, 96 / cropped.height), 1800 / cropped.width)
+    size = (max(1, round(cropped.width * scale)), max(1, round(cropped.height * scale)))
+    enlarged = cropped.resize(size, Image.Resampling.LANCZOS)
+    bw = ImageOps.expand(enlarged.point(lambda p: 0 if p < 190 else 255), border=24, fill=255)
+    psm = 10 if len(_normalise(target_text)) == 1 else (7 if " " in target_text.strip() else 8)
     try:
-        # Slightly upscale + threshold tends to help Tesseract on canvas drawings.
-        resized = gray_image.resize((gray_image.width * 2, gray_image.height * 2))
-        bw = resized.point(lambda p: 255 if p > 140 else 0)
-        bw = ImageOps.invert(ImageOps.invert(bw))  # no-op, kept for clarity/extension
-        recognised = pytesseract.image_to_string(bw, config="--psm 7").strip()
-    except Exception:
-        return None
-
-    if not recognised:
-        return None
-
-    cleaned = recognised.lower().strip()
-    target = target_text.lower().strip()
-    matched = cleaned == target or target in cleaned or cleaned in target
+        recognised = pytesseract.image_to_string(
+            bw, lang="eng", config=f"--psm {psm} -c load_system_dawg=0 -c load_freq_dawg=0", timeout=8
+        ).strip()
+    except Exception as exc:
+        logger.warning("Handwriting OCR failed: %s", type(exc).__name__)
+        return None, False
+    cleaned, target = _normalise(recognised), _normalise(target_text)
+    if not cleaned or not target:
+        return None, True
     return {
         "recognised_text": recognised,
-        "matched": matched,
-    }
+        "matched": cleaned == target,
+        "similarity": round(100 * SequenceMatcher(None, target, cleaned, autojunk=False).ratio(), 1),
+    }, True
 
 
 def analyse_handwriting(data_url, target_text):
-    """
-    Main entry point. Returns:
-      {
-        "score": 0-100,
-        "feedback": "...",
-        "ocr": {"recognised_text": "...", "matched": bool} | None
-      }
-    """
     gray_image = _decode_canvas_image(data_url)
     shape_result = _shape_feedback(gray_image, target_text)
-    ocr_result = _ocr_feedback(gray_image, target_text)
-
-    score = shape_result["score"]
     feedback = shape_result["feedback"]
-
-    if ocr_result is not None:
-        if ocr_result["matched"]:
-            score = min(100, score + 15)
-            feedback += " I could also read your writing and it matched the target word — nice!"
+    score = None
+    ocr_result = None
+    available = True
+    if shape_result["score"] > 0:
+        ocr_result, available = _ocr_feedback(gray_image, target_text)
+        if ocr_result:
+            score = ocr_result["similarity"]
+            if ocr_result["matched"]:
+                feedback += " The letters I recognised match the target!"
+            else:
+                feedback += " Compare the recognised text with the target. The recognition may be imperfect."
+        elif available:
+            feedback += " I couldn't read the letters clearly this time. Try writing again."
         else:
-            feedback += (
-                f" I tried to read your writing and saw '{ocr_result['recognised_text']}' — "
-                f"have another look and compare it to '{target_text}'."
-            )
-
+            feedback += " Automatic recognition is temporarily unavailable. You can still practise."
     return {
-        "score": round(score, 1),
-        "feedback": feedback.strip(),
+        "score": score,
+        "feedback": feedback,
         "ocr": ocr_result,
-        "ocr_available": _OCR_AVAILABLE,
+        "ocr_available": available,
     }

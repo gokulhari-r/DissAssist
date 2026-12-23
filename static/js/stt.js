@@ -30,6 +30,7 @@
 
     let recording = false;
     let finalTranscript = "";
+    let recognitionFailed = false;
 
     micBtn.addEventListener("click", function () {
       if (recording) {
@@ -37,12 +38,22 @@
         return;
       }
       finalTranscript = "";
+      recognitionFailed = false;
+      submitBtn.disabled = true;
+      resultBox.replaceChildren();
       transcriptBox.textContent = "Listening…";
       micBtn.classList.add("recording");
       micBtn.textContent = "⏹";
       statusEl.textContent = "Recording — speak the sentence above.";
       recording = true;
-      recognition.start();
+      try {
+        recognition.start();
+      } catch (err) {
+        recording = false;
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "🎤";
+        statusEl.textContent = "Could not start recording. Please try again.";
+      }
     });
 
     recognition.onresult = function (event) {
@@ -59,21 +70,29 @@
     };
 
     recognition.onerror = function (event) {
-      statusEl.textContent = "Microphone error: " + event.error + ". Please check microphone permissions.";
+      recognitionFailed = true;
+      statusEl.textContent = event.error === "not-allowed"
+        ? "Please allow microphone access in your browser."
+        : "Recording was interrupted (" + event.error + "). Please try again.";
+      submitBtn.disabled = true;
     };
 
     recognition.onend = function () {
       recording = false;
       micBtn.classList.remove("recording");
       micBtn.textContent = "🎤";
-      statusEl.textContent = "Done recording. Review the text below, then submit.";
-      if (finalTranscript.trim()) {
-        submitBtn.disabled = false;
-      }
+      if (recognitionFailed) return;
+      transcriptBox.textContent = finalTranscript.trim() || "No speech detected.";
+      statusEl.textContent = finalTranscript.trim()
+        ? "Done recording. Review the text below, then submit."
+        : "No speech detected. Tap the microphone and try again.";
+      submitBtn.disabled = !finalTranscript.trim();
     };
 
     submitBtn.addEventListener("click", function () {
-      const transcript = transcriptBox.textContent.trim();
+      const transcript = finalTranscript.trim();
+      if (!transcript || recording || recognitionFailed) return;
+      micBtn.disabled = true;
       submitBtn.disabled = true;
       submitBtn.textContent = "Checking…";
 
@@ -86,7 +105,8 @@
         .then(function (data) {
           submitBtn.textContent = "Check my reading";
           if (data.error) {
-            resultBox.innerHTML = "<p>" + data.error + "</p>";
+            submitBtn.disabled = false;
+            resultBox.textContent = data.error;
             return;
           }
           resultBox.innerHTML =
@@ -99,6 +119,8 @@
           submitBtn.disabled = false;
           submitBtn.textContent = "Check my reading";
           resultBox.innerHTML = "<p>Something went wrong. Please try again.</p>";
+        }).finally(function () {
+          micBtn.disabled = false;
         });
     });
   });

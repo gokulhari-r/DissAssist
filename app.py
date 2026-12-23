@@ -9,6 +9,7 @@ automatically on first run, including a few built-in reading passages).
 """
 
 import random
+import re
 from functools import wraps
 
 from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, abort
@@ -387,17 +388,18 @@ def register_routes(app):
         except Exception:
             return jsonify({"error": "Could not analyse the drawing. Please try again."}), 400
 
-        db.session.add(
-            Progress(
-                student_id=current_user.id,
-                activity_type=ACTIVITY_HANDWRITING,
-                activity_title=f"Wrote '{target_word}'",
-                score=result["score"],
-                details=result["feedback"],
+        if result["score"] is not None:
+            db.session.add(
+                Progress(
+                    student_id=current_user.id,
+                    activity_type=ACTIVITY_HANDWRITING,
+                    activity_title=f"Wrote '{target_word}'",
+                    score=result["score"],
+                    details=result["feedback"],
+                )
             )
-        )
-        update_student_level(current_user.student_profile)
-        db.session.commit()
+            update_student_level(current_user.student_profile)
+            db.session.commit()
 
         return jsonify(result)
 
@@ -423,10 +425,20 @@ def register_routes(app):
         if not transcript or not target_sentence:
             return jsonify({"error": "Missing transcript or target sentence."}), 400
 
-        target_words = target_sentence.lower().split()
-        said_words = transcript.lower().split()
-        matched = sum(1 for w in target_words if w in said_words)
-        score = round((matched / max(len(target_words), 1)) * 100, 1)
+        if len(transcript) > 2000 or len(target_sentence) > 300:
+            return jsonify({"error": "Please try a shorter recording."}), 400
+
+        # Word edit distance handles order, repeated words and punctuation.
+        target_words = re.findall(r"\w+(?:['’]\w+)*", target_sentence.lower().replace("’", "'"))
+        said_words = re.findall(r"\w+(?:['’]\w+)*", transcript.lower().replace("’", "'"))
+        previous = list(range(len(said_words) + 1))
+        for i, target_word in enumerate(target_words, 1):
+            row = [i]
+            for j, said_word in enumerate(said_words, 1):
+                row.append(min(row[-1] + 1, previous[j] + 1,
+                               previous[j - 1] + (target_word != said_word)))
+            previous = row
+        score = round(max(0, 1 - previous[-1] / max(1, len(target_words))) * 100, 1)
 
         if score >= 90:
             feedback = "Excellent! Your speech matched the sentence very closely."
@@ -478,8 +490,8 @@ def register_routes(app):
                     activity_type=ACTIVITY_SPELLING,
                     activity_title="Writing check",
                     score=result["score"],
-                    details=f"{len(result['spelling_issues'])} spelling issue(s), "
-                    f"{len(result['grammar_issues'])} grammar issue(s).",
+                    details=f"{len(result['spelling_issues'])} spelling issue(s), " +
+                    (f"{len(result['grammar_issues'])} grammar issue(s)." if result["online_available"] else "Grammar check unavailable."),
                 )
             )
             update_student_level(current_user.student_profile)

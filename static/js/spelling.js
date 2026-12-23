@@ -32,21 +32,27 @@
       });
     }
 
+    function escapeHtml(value) {
+      const el = document.createElement("span");
+      el.textContent = value == null ? "" : String(value);
+      return el.innerHTML;
+    }
+
     function renderCheckResults(data) {
       if (data.error) {
-        resultsBox.innerHTML = "<p>" + data.error + "</p>";
+        resultsBox.innerHTML = "<p>" + escapeHtml(data.error) + "</p>";
         return;
       }
       let html = '<div class="flex items-center gap-12 mt-16">';
-      html += '<span class="score-pill">' + Math.round(data.score) + "%</span>";
+      html += '<span class="score-pill">' + Math.round(data.score) + (data.online_available ? "%</span>" : "% spelling only</span>");
       html += "<p class='mb-0'>" + (data.spelling_issues.length + data.grammar_issues.length) +
         " thing(s) to look at.</p></div>";
 
       if (data.spelling_issues.length) {
         html += "<h4 class='mt-16'>Spelling</h4><ul>";
         data.spelling_issues.forEach(function (issue) {
-          html += "<li><strong>" + issue.word + "</strong> → did you mean <strong>" +
-            issue.suggestion + "</strong>?</li>";
+          html += "<li><strong>" + escapeHtml(issue.word) + "</strong> → did you mean <strong>" +
+            escapeHtml(issue.suggestion) + "</strong>?</li>";
         });
         html += "</ul>";
       }
@@ -54,19 +60,19 @@
       if (data.grammar_issues.length) {
         html += "<h4 class='mt-16'>Grammar</h4><ul>";
         data.grammar_issues.forEach(function (issue) {
-          html += "<li>" + issue.message;
-          if (issue.suggestion) html += " (try: <strong>" + issue.suggestion + "</strong>)";
+          html += "<li>" + escapeHtml(issue.message);
+          if (issue.suggestion) html += " (try: <strong>" + escapeHtml(issue.suggestion) + "</strong>)";
           html += "</li>";
         });
         html += "</ul>";
       } else if (!data.online_available) {
         html +=
-          "<p class='muted mt-16' style='font-size:0.85rem'>Grammar checking needs an internet " +
-          "connection — only offline spelling was checked this time.</p>";
+          "<p class='muted mt-16' style='font-size:0.85rem'>Grammar checking is temporarily unavailable. " +
+          "Only offline spelling was checked this time.</p>";
       }
 
       if (!data.spelling_issues.length && !data.grammar_issues.length) {
-        html += "<p class='mt-16'>Looks great — no issues found! 🎉</p>";
+        html += data.online_available ? "<p class='mt-16'>Looks great — no issues found! 🎉</p>" : "<p class='mt-16'>No spelling issues found.</p>";
       }
 
       resultsBox.innerHTML = html;
@@ -95,7 +101,7 @@
           .then(function (data) {
             submitBtn.disabled = false;
             if (data.error) {
-              resultBox.innerHTML = "<p>" + data.error + "</p>";
+              resultBox.innerHTML = "<p>" + escapeHtml(data.error) + "</p>";
               return;
             }
             resultBox.innerHTML =

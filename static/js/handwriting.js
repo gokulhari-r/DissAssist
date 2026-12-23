@@ -33,6 +33,10 @@
       const pos = getPos(evt);
       lastX = pos.x;
       lastY = pos.y;
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
     }
 
     function move(evt) {
@@ -58,6 +62,7 @@
     canvas.addEventListener("touchstart", start, { passive: false });
     canvas.addEventListener("touchmove", move, { passive: false });
     canvas.addEventListener("touchend", end);
+    canvas.addEventListener("touchcancel", end);
 
     function clearCanvas() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -86,25 +91,31 @@
           .then(function (data) {
             submitBtn.disabled = false;
             submitBtn.textContent = "Check my writing";
+            feedbackBox.replaceChildren();
+            const paragraph = document.createElement("p");
             if (data.error) {
-              feedbackBox.innerHTML = "<p>" + data.error + "</p>";
+              paragraph.textContent = data.error;
+              feedbackBox.append(paragraph);
               return;
             }
-            let ocrLine = "";
-            if (data.ocr) {
-              ocrLine = data.ocr.matched
-                ? "<p>✅ Letter/word recognition matched your target!</p>"
-                : "<p>I read this as: “" + data.ocr.recognised_text + "”</p>";
-            } else if (!data.ocr_available) {
-              ocrLine =
-                "<p class='muted' style='font-size:0.85rem'>(Tip: install Tesseract OCR for automatic " +
-                "letter recognition feedback — shape feedback below always works.)</p>";
+            const row = document.createElement("div");
+            row.className = "flex items-center gap-12";
+            if (typeof data.score === "number") {
+              const score = document.createElement("span");
+              score.className = "score-pill";
+              score.textContent = Math.round(data.score) + "% text match";
+              row.append(score);
             }
-            feedbackBox.innerHTML =
-              '<div class="flex items-center gap-12">' +
-              '<span class="score-pill">' + Math.round(data.score) + "%</span>" +
-              "<p class='mb-0'>" + data.feedback + "</p>" +
-              "</div>" + ocrLine;
+            paragraph.className = "mb-0";
+            paragraph.textContent = data.feedback;
+            row.append(paragraph);
+            feedbackBox.append(row);
+            if (data.ocr) {
+              const note = document.createElement("p");
+              note.className = "muted";
+              note.textContent = "Recognised text: " + data.ocr.recognised_text;
+              feedbackBox.append(note);
+            }
           })
           .catch(function () {
             submitBtn.disabled = false;

@@ -5,6 +5,7 @@
 (function () {
   const synth = window.speechSynthesis;
   let currentUtterance = null;
+  let finishCurrent = null;
 
   function supported() {
     return "speechSynthesis" in window;
@@ -18,6 +19,7 @@
 
     if (!supported()) {
       alert("Sorry, text-to-speech isn't supported in this browser.");
+      if (onEnd) onEnd();
       return;
     }
     stop();
@@ -30,13 +32,23 @@
         if (event.name === "word") onWordBoundary(event.charIndex);
       };
     }
-    if (onEnd) currentUtterance.onend = onEnd;
-
-    synth.speak(currentUtterance);
+    const utterance = currentUtterance;
+    function finish() {
+      if (currentUtterance !== utterance) return;
+      currentUtterance = null;
+      finishCurrent = null;
+      if (onEnd) onEnd();
+    }
+    finishCurrent = finish;
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    try { synth.speak(utterance); } catch (err) { finish(); }
   }
 
   function stop() {
-    if (synth.speaking) synth.cancel();
+    if (!supported()) return;
+    if (finishCurrent) finishCurrent();
+    synth.cancel();
   }
 
   window.LDHubTTS = { speak: speak, stop: stop, supported: supported };

@@ -9,8 +9,7 @@ Two layers, used together so the feature still works without internet:
 2. Grammar (online, best effort) - calls the public LanguageTool API
    (https://languagetool.org) which also re-checks spelling and catches
    real grammar mistakes (subject/verb agreement, wrong word choice,
-   punctuation, etc). If there is no internet connection, or the
-   request fails for any reason, this layer is silently skipped and the
+   punctuation, etc). If the online service is unavailable, this layer is reported unavailable and the
    user still gets the offline spelling results.
 
 To use a self-hosted LanguageTool server instead of the public API,
@@ -63,7 +62,7 @@ def check_grammar_online(text, api_url, timeout=6):
     """
     Calls the LanguageTool API. Returns a list of issues shaped like:
       {message, offset, length, suggestion, type}
-    or an empty list if the request fails (e.g. no internet).
+    or None if the request fails.
     """
     try:
         response = requests.post(
@@ -74,10 +73,12 @@ def check_grammar_online(text, api_url, timeout=6):
         response.raise_for_status()
         data = response.json()
     except (requests.RequestException, ValueError):
-        return []
+        return None
 
+    if not isinstance(data, dict) or not isinstance(data.get("matches"), list):
+        return None
     issues = []
-    for match in data.get("matches", []):
+    for match in data["matches"]:
         replacements = match.get("replacements", [])
         suggestion = replacements[0]["value"] if replacements else None
         issues.append(
@@ -87,6 +88,7 @@ def check_grammar_online(text, api_url, timeout=6):
                 "length": match.get("length", 0),
                 "suggestion": suggestion,
                 "type": "grammar",
+                "is_spelling": match.get("rule", {}).get("issueType") == "misspelling",
             }
         )
     return issues
@@ -103,7 +105,20 @@ def check_text(text, api_url):
     }
     """
     spelling_issues = check_spelling_offline(text)
-    grammar_issues = check_grammar_online(text, api_url)
+    online = check_grammar_online(text, api_url)
+    online_available = online is not None
+    grammar_issues = []
+    for issue in online or []:
+        if issue.pop("is_spelling", False):
+            start = issue["offset"]
+            end = start + issue["length"]
+            if not any(s["offset"] < end and start < s["offset"] + s["length"] for s in spelling_issues):
+                spelling_issues.append({
+                    "word": text[start:end], "suggestion": issue["suggestion"] or "Check this word",
+                    "offset": start, "length": issue["length"], "type": "spelling",
+                })
+        else:
+            grammar_issues.append(issue)
 
     word_count = max(len(WORD_RE.findall(text)), 1)
     total_issues = len(spelling_issues) + len(grammar_issues)
@@ -114,14 +129,7 @@ def check_text(text, api_url):
         "spelling_issues": spelling_issues,
         "grammar_issues": grammar_issues,
         "score": round(score, 1),
-        "online_available": len(grammar_issues) > 0 or _check_online_reachable(api_url),
+        "online_available": online_available,
     }
 
 
-def _check_online_reachable(api_url):
-    """Best-effort flag so the UI can show 'offline mode' messaging."""
-    try:
-        requests.head(api_url, timeout=2)
-        return True
-    except requests.RequestException:
-        return False
