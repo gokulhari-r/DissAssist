@@ -522,3 +522,92 @@ footer.site-footer {
   background: var(--color-success);
   color: white;
 }
+
+/* DissAssist UI polish — keep the existing design, fix layout and readability */
+.card-row > .card { margin-top: 0; min-width: 0; }
+.card-row, .hero-grid, .radio-card-group, .stat-grid { min-width: 0; }
+.card-row > *, .hero-grid > *, .activity-card > div, .flex > div { min-width: 0; }
+@media (min-width: 760px) {
+  .card-row.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 860px) {
+  .hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+}
+@media (min-width: 600px) {
+  .radio-card-group.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 850px) {
+  .stat-grid { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+}
+.stat-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stat-label { overflow-wrap: anywhere; }
+.stat-value { margin-top: auto; line-height: 1.25; }
+.stat-value.is-empty { font-family: inherit; font-size: .85rem; color: var(--color-text-muted); }
+.activity-card { gap: 14px; min-width: 0; }
+.activity-card > div { flex: 1; overflow-wrap: anywhere; }
+.activity-card strong { display: block; line-height: 1.35; }
+.activity-card p { margin: 6px 0 0; }
+.activity-card > .btn { flex-shrink: 0; min-width: 84px; }
+.card-row > .activity-card { margin-bottom: 0; }
+.card-row > .activity-card > a.btn { margin-top: auto; }
+.btn, .nav-links a, .radio-card { min-height: 44px; }
+.btn { line-height: 1.35; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.btn-primary { background: var(--color-primary-dark); color: white; }
+.btn-primary:hover { background: #245750; color: white; }
+.btn-secondary { background: #645a98; color: white; }
+.btn-secondary:hover { background: #514680; color: white; }
+.btn-accent { background: #a84a27; color: white; }
+.btn-accent:hover { background: #903b1d; color: white; }
+.btn-outline:hover { color: var(--color-primary-dark); }
+.btn:disabled, .mic-button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.nav-links a { display: inline-flex; align-items: center; }
+.nav-links a.btn-primary, .nav-links a.btn-primary:hover { color: white; }
+.brand-mark { flex-shrink: 0; }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--color-primary-dark); outline-offset: 2px;
+}
+.radio-card { display: flex; align-items: center; gap: 6px; margin-bottom: 0; overflow-wrap: anywhere; }
+.radio-card input { flex-shrink: 0; }
+input, textarea, select { min-width: 0; }
+textarea { resize: vertical; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.table-scroll .progress-table { min-width: 520px; }
+.progress-table td { overflow-wrap: anywhere; vertical-align: top; }
+.canvas-wrap { width: 100%; max-width: 486px; overflow: hidden; }
+#handwriting-canvas { width: 100%; height: auto; }
+.target-word-display, #transcript-box, .feedback-box { overflow-wrap: anywhere; }
+#spelling-practice-form .flex { margin-top: 0; }
+#spelling-practice-form input { margin-bottom: 0; }
+#spelling-practice-form button { flex-shrink: 0; min-width: 48px; }
+.score-pill { flex-shrink: 0; width: auto; min-width: 64px; height: auto; min-height: 64px; padding: 8px; background: #286745; }
+.settings-flyout { width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 105px); max-height: calc(100dvh - 105px); overflow-y: auto; }
+footer.site-footer .container { padding-right: max(24px, 84px); }
+@media (max-width: 759px) {
+  .container, .navbar-inner { padding-left: 16px; padding-right: 16px; }
+  .navbar { position: static; }
+  .navbar-inner { gap: 8px; }
+  .nav-links { width: 100%; gap: 4px 12px; }
+  .nav-links a { padding: 6px 4px; }
+  .card { padding: 20px; }
+  .hero { padding: 24px 0; }
+  .flex.gap-8, .flex.gap-12, .reading-toolbar { flex-wrap: wrap; }
+  #spelling-practice-form .flex { flex-wrap: nowrap; }
+  .settings-panel { right: 16px; bottom: 16px; }
+}
+@media (max-width: 440px) {
+  .card { padding: 16px; }
+  .stat-grid { grid-template-columns: 1fr; gap: 10px; }
+  .stat-card { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  .stat-value { margin: 0; }
+  .activity-card { flex-wrap: wrap; padding: 14px; }
+  .activity-card > div { flex-basis: 100%; }
+  .activity-card > .btn { width: 100%; }
+  .hero-actions .btn { width: 100%; }
+  .reading-toolbar > button { flex: 1 1 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, body { scroll-behavior: auto; }
+  .mic-button.recording { animation: none; }
+}

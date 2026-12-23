@@ -15,7 +15,7 @@
     <div class="mt-24">
       <button id="mic-btn" class="mic-button" data-target-sentence="{{ target_sentence }}" aria-label="Start recording">🎤</button>
     </div>
-    <p id="speech-status" class="muted mt-16">Tap the microphone, then read the sentence aloud.</p>
+    <p id="speech-status" role="status" class="muted mt-16">Tap the microphone, then read the sentence aloud.</p>
 
     <div class="card mt-16" style="background:var(--color-surface-alt); text-align:left;">
       <strong>What we heard:</strong>
@@ -23,7 +23,7 @@
     </div>
 
     <button id="speech-submit-btn" class="btn btn-primary mt-16" disabled>Check my reading</button>
-    <div id="speech-result" class="mt-16"></div>
+    <div id="speech-result" aria-live="polite" class="mt-16"></div>
   </div>
 
   <div class="card">
@@ -36,7 +36,7 @@
     <p class="muted mt-24" style="font-size:0.9rem;">
       Speech recognition uses your browser's built-in microphone support (works best in Chrome or
       Edge). Your audio is processed by the browser and never uploaded anywhere — only the final
-      transcript is sent to LearnBridge for scoring.
+      transcript is sent to DissAssist for scoring.
     </p>
   </div>
 </div>

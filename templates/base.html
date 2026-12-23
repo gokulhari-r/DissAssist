@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}LearnBridge{% endblock %} | LearnBridge</title>
+  <title>{% block title %}DissAssist{% endblock %} | DissAssist</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -14,7 +14,7 @@
   <nav class="navbar">
     <div class="navbar-inner">
       <a class="brand" href="{{ url_for('index') }}">
-        <span class="brand-mark">LB</span> LearnBridge
+        <span class="brand-mark">DA</span> DissAssist
       </a>
       <div class="nav-links">
         {% if current_user.is_authenticated %}
@@ -54,7 +54,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      LearnBridge — built to support students with dyslexia and dysgraphia. Not a substitute for
+      DissAssist — built to support students with dyslexia and dysgraphia. Not a substitute for
       professional educational or clinical assessment.
     </div>
   </footer>

@@ -53,6 +53,7 @@
 <div class="card mt-24">
   <h3 class="mt-0">Full activity history</h3>
   {% if history %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Activity history">
     <table class="progress-table">
       <thead><tr><th>Activity</th><th>Type</th><th>Score</th><th>Notes</th><th>When</th></tr></thead>
       <tbody>
@@ -67,6 +68,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="muted">No activity recorded yet.</p>
   {% endif %}

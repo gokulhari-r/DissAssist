@@ -24,9 +24,9 @@
 
         const labels = rows.map(function (r) { return r.date; });
         const byType = {};
-        rows.forEach(function (r) {
-          if (!byType[r.activity_type]) byType[r.activity_type] = [];
-          byType[r.activity_type].push(r.score);
+        rows.forEach(function (r, index) {
+          if (!byType[r.activity_type]) byType[r.activity_type] = Array(rows.length).fill(null);
+          byType[r.activity_type][index] = r.score;
         });
 
         const colors = {
@@ -43,6 +43,7 @@
             borderColor: colors[type] || "#3D8B83",
             backgroundColor: colors[type] || "#3D8B83",
             tension: 0.3,
+            spanGaps: true,
             fill: false,
           };
         });

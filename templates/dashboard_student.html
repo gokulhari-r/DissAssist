@@ -13,21 +13,21 @@
 <div class="stat-grid mt-16">
   <div class="stat-card">
     <div class="stat-label">Reading</div>
-    <div class="stat-value">{{ "%.0f"|format(scores_by_type.reading) ~ "%" if scores_by_type.reading is not none else "—" }}</div>
+    <div class="stat-value{{ ' is-empty' if scores_by_type.reading is none else '' }}">{{ "%.0f"|format(scores_by_type.reading) ~ "%" if scores_by_type.reading is not none else "Not started" }}</div>
   </div>
   <div class="stat-card">
     <div class="stat-label">Spelling &amp; grammar</div>
-    <div class="stat-value">{{ "%.0f"|format(scores_by_type.spelling) ~ "%" if scores_by_type.spelling is not none else "—" }}</div>
+    <div class="stat-value{{ ' is-empty' if scores_by_type.spelling is none else '' }}">{{ "%.0f"|format(scores_by_type.spelling) ~ "%" if scores_by_type.spelling is not none else "Not started" }}</div>
   </div>
   {% if profile.has_dysgraphia %}
   <div class="stat-card">
     <div class="stat-label">Handwriting</div>
-    <div class="stat-value">{{ "%.0f"|format(scores_by_type.handwriting) ~ "%" if scores_by_type.handwriting is not none else "—" }}</div>
+    <div class="stat-value{{ ' is-empty' if scores_by_type.handwriting is none else '' }}">{{ "%.0f"|format(scores_by_type.handwriting) ~ "%" if scores_by_type.handwriting is not none else "Not started" }}</div>
   </div>
   {% endif %}
   <div class="stat-card">
     <div class="stat-label">Speech</div>
-    <div class="stat-value">{{ "%.0f"|format(scores_by_type.speech) ~ "%" if scores_by_type.speech is not none else "—" }}</div>
+    <div class="stat-value{{ ' is-empty' if scores_by_type.speech is none else '' }}">{{ "%.0f"|format(scores_by_type.speech) ~ "%" if scores_by_type.speech is not none else "Not started" }}</div>
   </div>
 </div>
 
@@ -41,7 +41,7 @@
             <strong>{{ pick.title }}</strong>
             <p class="muted mb-0" style="font-size:0.9rem;">{{ pick.reason }}</p>
           </div>
-          <a class="btn btn-primary btn-sm" href="{{ url_for(pick.endpoint) }}">Go</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for(pick.endpoint) }}" aria-label="Start {{ pick.title }}">Start</a>
         </div>
       {% endfor %}
     {% else %}
@@ -58,7 +58,7 @@
             <strong>{{ material.title }}</strong>
             <p class="muted mb-0" style="font-size:0.9rem;">{{ material.level|capitalize }} · {{ material.topic|capitalize }}</p>
           </div>
-          <a class="btn btn-outline btn-sm" href="{{ url_for('reading_view', material_id=material.id) }}">Read</a>
+          <a class="btn btn-outline btn-sm" href="{{ url_for('reading_view', material_id=material.id) }}" aria-label="Read {{ material.title }}">Read</a>
         </div>
       {% endfor %}
     {% else %}
@@ -76,6 +76,7 @@
 <div class="card mt-24">
   <h3 class="mt-0">Recent activity</h3>
   {% if recent %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Recent activity">
     <table class="progress-table">
       <thead><tr><th>Activity</th><th>Type</th><th>Score</th><th>When</th></tr></thead>
       <tbody>
@@ -89,6 +90,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <div class="empty-state">
       <p>You haven't completed any activities yet. Pick something from "What to try next" above to get started!</p>

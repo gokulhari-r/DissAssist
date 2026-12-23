@@ -66,9 +66,9 @@ def recommend_reading(student_profile, count=3):
     """Pick reading passages matching the student's current level."""
     level = student_profile.reading_level
     materials = ReadingMaterial.query.filter_by(level=level).all()
-    if len(materials) < count:
-        # top up with material from the level below so the list never feels empty
-        fallback_level = LEVEL_ORDER[max(0, LEVEL_ORDER.index(level) - 1)]
+    if len(materials) < count and LEVEL_ORDER.index(level) > 0:
+        # Top up from the lower level, never duplicate the current level.
+        fallback_level = LEVEL_ORDER[LEVEL_ORDER.index(level) - 1]
         materials += ReadingMaterial.query.filter_by(level=fallback_level).all()
     return materials[:count]
 
