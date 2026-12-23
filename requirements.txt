@@ -10,3 +10,4 @@ numpy==1.26.4
 # OCR requires the Tesseract executable as well as this Python wrapper.
 pytesseract==0.3.13
 gunicorn==23.0.0
+psycopg2-binary>=2.9,<3
